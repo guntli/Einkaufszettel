@@ -279,6 +279,18 @@
       margin-top: 8px;
     }
 
+    .ocr-note {
+      display: none;
+      border: 1px solid #f1c27d;
+      background: #fff8ec;
+      color: #6f4217;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
     .store-filter {
       display: flex;
       gap: 8px;
@@ -566,6 +578,7 @@
           </label>
           <img class="note-preview" id="preview" alt="Vorschau des Einkaufszettels">
           <textarea id="noteText" spellcheck="false" placeholder="Milch&#10;Eier&#10;Pasta&#10;Hackfleisch&#10;Bananen"></textarea>
+          <div class="ocr-note" id="ocrNote"></div>
           <div class="toolbar">
             <button class="btn secondary" id="ocrBtn" type="button" title="Text aus Foto lesen">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -658,6 +671,7 @@
       preview: document.querySelector("#preview"),
       noteText: document.querySelector("#noteText"),
       ocrBtn: document.querySelector("#ocrBtn"),
+      ocrNote: document.querySelector("#ocrNote"),
       checkBtn: document.querySelector("#checkBtn"),
       sampleBtn: document.querySelector("#sampleBtn"),
       shareBtn: document.querySelector("#shareBtn"),
@@ -685,8 +699,36 @@
       return [...new Set(text
         .split(/\n|,|;/)
         .map((line) => line.replace(/^[-*•\d.\s]+/, "").trim())
+        .map((line) => line.replace(/\s{2,}/g, " "))
         .filter((line) => line.length > 1)
       )];
+    }
+
+    function cleanOcrText(text) {
+      const lines = text
+        .replace(/[|[\]{}~_^=<>]/g, " ")
+        .split(/\n|,|;/)
+        .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
+        .map((line) => line.replace(/[^A-Za-zÀ-ÿ0-9\s-]/g, " "))
+        .map((line) => line.replace(/\s{2,}/g, " ").trim())
+        .filter((line) => line.length > 1);
+
+      return [...new Set(lines.filter((line) => {
+        const letters = (line.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+        return letters >= 2 && letters / Math.max(line.length, 1) > 0.45;
+      }))].join("\n");
+    }
+
+    function estimateOcrQuality(text, confidence) {
+      const cleaned = cleanOcrText(text);
+      const rawChars = text.replace(/\s/g, "").length;
+      const cleanChars = cleaned.replace(/\s/g, "").length;
+      const confidenceScore = Number.isFinite(confidence) ? confidence : 0;
+
+      if (!cleaned || cleanChars < 3) return "bad";
+      if (confidenceScore < 45 || cleanChars / Math.max(rawChars, 1) < 0.45) return "bad";
+      if (confidenceScore < 65 || cleanChars / Math.max(rawChars, 1) < 0.65) return "medium";
+      return "good";
     }
 
     function matchOffers(item) {
@@ -781,11 +823,43 @@
       return window.Tesseract;
     }
 
+    async function prepareImageForOcr(file) {
+      const bitmap = await createImageBitmap(file);
+      const maxSide = 1800;
+      const scale = Math.min(2, maxSide / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0, width, height);
+
+      const image = ctx.getImageData(0, 0, width, height);
+      const data = image.data;
+      for (let index = 0; index < data.length; index += 4) {
+        const gray = data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114;
+        const contrasted = Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128));
+        const value = contrasted > 210 ? 255 : contrasted < 95 ? 0 : contrasted;
+        data[index] = value;
+        data[index + 1] = value;
+        data[index + 2] = value;
+      }
+      ctx.putImageData(image, 0, 0);
+      return canvas.toDataURL("image/png");
+    }
+
+    function showOcrNote(message) {
+      els.ocrNote.textContent = message;
+      els.ocrNote.style.display = message ? "block" : "none";
+    }
+
     els.photoInput.addEventListener("change", () => {
       const file = els.photoInput.files?.[0];
       if (!file) return;
       els.preview.src = URL.createObjectURL(file);
       els.preview.style.display = "block";
+      showOcrNote("");
       els.status.textContent = "Foto geladen.";
     });
 
@@ -840,22 +914,38 @@
         return;
       }
       els.ocrBtn.disabled = true;
-      els.status.textContent = "Texterkennung läuft...";
+      showOcrNote("");
+      els.status.textContent = "Foto wird vorbereitet...";
       try {
         const Tesseract = await loadTesseract();
-        const result = await Tesseract.recognize(file, "deu+eng", {
+        const preparedImage = await prepareImageForOcr(file);
+        els.status.textContent = "Texterkennung läuft...";
+        const result = await Tesseract.recognize(preparedImage, "deu+eng", {
           logger: (message) => {
             if (message.status === "recognizing text") {
               els.status.textContent = `Texterkennung ${Math.round(message.progress * 100)}%`;
             }
           }
         });
-        els.noteText.value = result.data.text
+        const rawText = result.data.text || "";
+        const cleanedText = cleanOcrText(rawText);
+        const quality = estimateOcrQuality(rawText, result.data.confidence);
+        els.noteText.value = cleanedText || rawText
           .split("\n")
           .map((line) => line.trim())
           .filter(Boolean)
           .join("\n");
-        els.status.textContent = "Text übernommen.";
+
+        if (quality === "bad") {
+          showOcrNote("Handschrift wurde nur unsicher erkannt. Bitte den Text im Feld kurz korrigieren oder die Artikel direkt eintippen.");
+          els.status.textContent = "Text unsicher erkannt.";
+        } else if (quality === "medium") {
+          showOcrNote("Bitte den erkannten Text kurz prüfen. Bei Handschrift können einzelne Wörter falsch sein.");
+          els.status.textContent = "Text als Entwurf übernommen.";
+        } else {
+          showOcrNote("");
+          els.status.textContent = "Text übernommen.";
+        }
         saveState();
       } catch (error) {
         els.status.textContent = "Texterkennung nicht verfügbar. Text kann manuell ergänzt werden.";
