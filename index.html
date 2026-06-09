@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d7a55">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Aktionen">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>Einkaufszettel Aktionen</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #5c6774;
+      --line: #d9e0e8;
+      --surface: #ffffff;
+      --soft: #f4f7f8;
+      --soft-2: #eef3ec;
+      --green: #1d7a55;
+      --red: #d21f3c;
+      --orange: #f28a2e;
+      --blue: #246b9f;
+      --yellow: #f7c948;
+      --shadow: 0 20px 50px rgba(23, 32, 42, .10);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(244, 247, 248, .92), rgba(255, 255, 255, 1) 42%),
+        repeating-linear-gradient(90deg, rgba(29, 122, 85, .08) 0 1px, transparent 1px 92px);
+      min-height: 100vh;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 26px 0 42px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--green);
+      color: white;
+      box-shadow: var(--shadow);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(24px, 4vw, 40px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .location {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .82);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .upload-zone {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      border: 1px dashed #9eb2bd;
+      background: var(--soft);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .upload-zone input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .icon-tile {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      background: #ddeae2;
+      color: var(--green);
+      border-radius: 8px;
+    }
+
+    .upload-copy strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .upload-copy span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .btn {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: var(--ink);
+      color: white;
+      font-weight: 700;
+      transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(23, 32, 42, .16);
+    }
+
+    .btn.secondary {
+      background: #eaf0f2;
+      color: var(--ink);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      min-height: 36px;
+      padding: 8px 10px;
+      font-weight: 650;
+    }
+
+    .btn:disabled {
+      opacity: .55;
+      cursor: wait;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .note-preview {
+      width: 100%;
+      max-height: 230px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #f7f9fa;
+      display: none;
+      margin: 0 0 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 238px;
+      resize: vertical;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcfd;
+      color: var(--ink);
+      padding: 12px;
+      line-height: 1.45;
+      outline: none;
+    }
+
+    textarea:focus,
+    input:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 4px rgba(29, 122, 85, .12);
+    }
+
+    .status {
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .store-filter {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      border: 1px solid var(--line);
+      background: white;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .chip[data-active="true"] {
+      border-color: var(--green);
+      background: var(--soft-2);
+      color: #14583e;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .metric {
+      padding: 13px 14px;
+      border-right: 1px solid var(--line);
+    }
+
+    .metric:last-child {
+      border-right: 0;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .metric strong {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .results {
+      display: grid;
+      gap: 10px;
+    }
+
+    .result {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .result-main {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) minmax(240px, 1.5fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .article strong,
+    .deal strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .article span,
+    .deal span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .store-logo {
+      width: 80px;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-weight: 900;
+      font-size: 13px;
+      color: #111;
+      border: 1px solid rgba(0, 0, 0, .12);
+    }
+
+    .migros { background: #ff8f1f; }
+    .coop { background: #f26334; color: white; }
+    .denner { background: #ef233c; color: white; }
+    .aldi { background: #1e62ac; color: white; }
+    .lidl { background: #ffdd27; }
+
+    .price {
+      display: flex;
+      flex-direction: column;
+      align-items: end;
+      gap: 4px;
+      min-width: 118px;
+    }
+
+    .price strong {
+      font-size: 19px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 6px;
+      padding: 4px 7px;
+      color: white;
+      background: var(--green);
+      font-weight: 800;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .badge.warn {
+      background: var(--orange);
+    }
+
+    .badge.empty {
+      background: #87919c;
+    }
+
+    .empty-state {
+      display: grid;
+      place-items: center;
+      min-height: 280px;
+      color: var(--muted);
+      text-align: center;
+      padding: 22px;
+    }
+
+    .empty-state svg {
+      color: #96a8b2;
+      margin-bottom: 12px;
+    }
+
+    .source-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .source-row a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2.1;
+    }
+
+    @media (max-width: 880px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-actions {
+        justify-content: flex-start;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .metric:nth-child(2) {
+        border-right: 0;
+      }
+
+      .metric:nth-child(-n + 2) {
+        border-bottom: 1px solid var(--line);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100vw - 20px, 1180px);
+        padding-top: 16px;
+      }
+
+      .brand h1 {
+        font-size: 28px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .result-main {
+        grid-template-columns: 1fr;
+      }
+
+      .price {
+        align-items: start;
+        min-width: 0;
+      }
+
+      .location {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M8 6h13"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M3 6h.01"></path><path d="M3 12h.01"></path><path d="M3 18h.01"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Einkaufszettel Aktionen</h1>
+          <p>Migros, Coop, Denner, Aldi und Lidl in Chur</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost" id="shareBtn" type="button" title="Link teilen">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="m16 6-4-4-4 4"></path><path d="M12 2v13"></path>
+          </svg>
+          Teilen
+        </button>
+        <div class="location" aria-label="Region">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          Chur, 7000
+        </div>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Zettel</h2>
+          <button class="btn ghost" id="sampleBtn" type="button" title="Beispiel füllen">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M9 13h6"></path><path d="M9 17h3"></path>
+            </svg>
+            Beispiel
+          </button>
+        </div>
+        <div class="panel-body">
+          <label class="upload-zone" for="photoInput">
+            <input id="photoInput" type="file" accept="image/*" capture="environment">
+            <span class="icon-tile" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"></path><circle cx="12" cy="13" r="3"></circle>
+              </svg>
+            </span>
+            <span class="upload-copy">
+              <strong>Foto auswählen</strong>
+              <span>JPG oder PNG vom Einkaufszettel</span>
+            </span>
+          </label>
+          <img class="note-preview" id="preview" alt="Vorschau des Einkaufszettels">
+          <textarea id="noteText" spellcheck="false" placeholder="Milch&#10;Eier&#10;Pasta&#10;Hackfleisch&#10;Bananen"></textarea>
+          <div class="toolbar">
+            <button class="btn secondary" id="ocrBtn" type="button" title="Text aus Foto lesen">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M15 12h-5"></path><path d="M15 8h-5"></path><path d="M19 4v16H5V4z"></path><path d="M8 4V2"></path><path d="M16 4V2"></path><path d="M8 22v-2"></path><path d="M16 22v-2"></path>
+              </svg>
+              Lesen
+            </button>
+            <button class="btn" id="checkBtn" type="button" title="Aktionen prüfen">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle>
+              </svg>
+              Prüfen
+            </button>
+          </div>
+          <div class="status" id="status">Bereit.</div>
+          <div class="source-row">
+            <span>Datenmodus: Prototyp</span>
+            <a href="#sources">Quellen</a>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Aktionen</h2>
+          <div class="store-filter" id="storeFilter" aria-label="Läden filtern"></div>
+        </div>
+        <div class="summary" aria-label="Zusammenfassung">
+          <div class="metric"><span>Artikel</span><strong id="itemCount">0</strong></div>
+          <div class="metric"><span>Treffer</span><strong id="matchCount">0</strong></div>
+          <div class="metric"><span>Läden</span><strong id="storeCount">5</strong></div>
+          <div class="metric"><span>Beste Ersparnis</span><strong id="bestSaving">-</strong></div>
+        </div>
+        <div class="panel-body">
+          <div class="empty-state" id="emptyState">
+            <div>
+              <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <div>Keine geprüften Artikel.</div>
+            </div>
+          </div>
+          <div class="results" id="results"></div>
+          <div class="source-row" id="sources">
+            <span>Offizielle Quellen für Live-Anbindung</span>
+            <span>
+              <a href="https://www.coop.ch/de/einkaufen/supermarkt/aktionen.html" target="_blank" rel="noreferrer">Coop</a> ·
+              <a href="https://www.denner.ch/de/aktionen/aktuelle-aktionen" target="_blank" rel="noreferrer">Denner</a> ·
+              <a href="https://www.aldi-suisse.ch/de/aktionen-und-angebote" target="_blank" rel="noreferrer">Aldi</a> ·
+              <a href="https://sortiment.lidl.ch/de/aktuelle-aktionen" target="_blank" rel="noreferrer">Lidl</a> ·
+              <a href="https://www.migros.ch/de/offers" target="_blank" rel="noreferrer">Migros</a>
+            </span>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const stores = [
+      { id: "migros", name: "Migros" },
+      { id: "coop", name: "Coop" },
+      { id: "denner", name: "Denner" },
+      { id: "aldi", name: "Aldi" },
+      { id: "lidl", name: "Lidl" }
+    ];
+
+    const offers = [
+      { store: "denner", product: "Vollmilch UHT", terms: ["milch", "vollmilch", "uht"], price: "CHF 14.80 / 12 x 1 l", saving: "20%", valid: "Wochenaktion", score: 20 },
+      { store: "lidl", product: "Nudeln al bronzo IGP", terms: ["pasta", "nudeln", "teigwaren", "spaghetti", "penne"], price: "CHF 1.99 / 500 g", saving: "Aktion", valid: "aktuell", score: 12 },
+      { store: "coop", product: "Superbock Bier", terms: ["bier", "superbock"], price: "Aktionspreis", saving: "Aktion", valid: "aktuell", score: 8 },
+      { store: "denner", product: "Rindshackfleisch", terms: ["hackfleisch", "rindshackfleisch", "gehacktes"], price: "CHF 14.20 / 2 x 500 g", saving: "Special", valid: "Wochenaktion", score: 10 },
+      { store: "denner", product: "Heidelbeeren", terms: ["heidelbeeren", "beeren", "blaubeeren"], price: "CHF 3.50 / 400 g", saving: "12%", valid: "Wochenaktion", score: 12 },
+      { store: "denner", product: "Mango", terms: ["mango", "mangos"], price: "CHF 1.19 / Stk.", saving: "20%", valid: "Wochenaktion", score: 20 },
+      { store: "denner", product: "Kopfsalat", terms: ["salat", "kopfsalat"], price: "CHF 1.39 / Stk.", saving: "22%", valid: "Wochenaktion", score: 22 },
+      { store: "lidl", product: "Pastasaucen", terms: ["pastasauce", "tomatensauce", "sauce", "sugo"], price: "CHF 1.49 / 350 g", saving: "Aktion", valid: "aktuell", score: 8 },
+      { store: "lidl", product: "New Roots La Cooking", terms: ["rahm", "kochrahm", "veganer rahm", "cooking"], price: "CHF 1.99 / 200 g", saving: "Aktion", valid: "aktuell", score: 8 },
+      { store: "aldi", product: "Wöchentliche Frische-Aktion", terms: ["bananen", "äpfel", "apfel", "gemüse", "früchte", "obst"], price: "Tagespreis", saving: "Aktion", valid: "je nach Filiale", score: 6 },
+      { store: "migros", product: "Migros Aktionsalarm Treffer", terms: ["kaffee", "joghurt", "käse", "butter", "eier"], price: "Aktionspreis", saving: "mögliche Aktion", valid: "online prüfen", score: 5 },
+      { store: "coop", product: "Coop Aktionsalarm Treffer", terms: ["kaffee", "joghurt", "käse", "butter", "eier"], price: "Aktionspreis", saving: "mögliche Aktion", valid: "online prüfen", score: 5 }
+    ];
+
+    const state = {
+      activeStores: new Set(stores.map((store) => store.id)),
+      lastItems: []
+    };
+
+    const els = {
+      photoInput: document.querySelector("#photoInput"),
+      preview: document.querySelector("#preview"),
+      noteText: document.querySelector("#noteText"),
+      ocrBtn: document.querySelector("#ocrBtn"),
+      checkBtn: document.querySelector("#checkBtn"),
+      sampleBtn: document.querySelector("#sampleBtn"),
+      shareBtn: document.querySelector("#shareBtn"),
+      status: document.querySelector("#status"),
+      filter: document.querySelector("#storeFilter"),
+      empty: document.querySelector("#emptyState"),
+      results: document.querySelector("#results"),
+      itemCount: document.querySelector("#itemCount"),
+      matchCount: document.querySelector("#matchCount"),
+      storeCount: document.querySelector("#storeCount"),
+      bestSaving: document.querySelector("#bestSaving")
+    };
+
+    function normalize(value) {
+      return value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9äöüß\s-]/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function parseItems(text) {
+      return [...new Set(text
+        .split(/\n|,|;/)
+        .map((line) => line.replace(/^[-*•\d.\s]+/, "").trim())
+        .filter((line) => line.length > 1)
+      )];
+    }
+
+    function matchOffers(item) {
+      const key = normalize(item);
+      return offers
+        .filter((offer) => state.activeStores.has(offer.store))
+        .filter((offer) => offer.terms.some((term) => key.includes(normalize(term)) || normalize(term).includes(key)))
+        .sort((a, b) => b.score - a.score);
+    }
+
+    function renderFilters() {
+      els.filter.innerHTML = stores.map((store) => `
+        <button class="chip" type="button" data-store="${store.id}" data-active="${state.activeStores.has(store.id)}">
+          <span class="store-logo ${store.id}">${store.name}</span>
+        </button>
+      `).join("");
+    }
+
+    function renderResults(items) {
+      const rows = [];
+      const matchedStores = new Set();
+      let matches = 0;
+      let best = 0;
+
+      for (const item of items) {
+        const itemOffers = matchOffers(item);
+        if (!itemOffers.length) {
+          rows.push({
+            item,
+            empty: true,
+            html: `
+              <article class="result">
+                <div class="result-main">
+                  <div class="article"><strong>${escapeHtml(item)}</strong><span>kein Treffer im Prototyp-Datensatz</span></div>
+                  <div class="deal"><strong>Keine Aktion gefunden</strong><span>Live-Abgleich würde die offiziellen Seiten prüfen.</span></div>
+                  <div class="price"><span class="badge empty">offen</span></div>
+                </div>
+              </article>
+            `
+          });
+          continue;
+        }
+
+        for (const offer of itemOffers) {
+          matches += 1;
+          matchedStores.add(offer.store);
+          best = Math.max(best, offer.score);
+          const store = stores.find((entry) => entry.id === offer.store);
+          rows.push({
+            item,
+            empty: false,
+            html: `
+              <article class="result">
+                <div class="result-main">
+                  <div class="article"><strong>${escapeHtml(item)}</strong><span><span class="store-logo ${offer.store}">${store.name}</span></span></div>
+                  <div class="deal"><strong>${escapeHtml(offer.product)}</strong><span>${escapeHtml(offer.valid)}</span></div>
+                  <div class="price"><strong>${escapeHtml(offer.price)}</strong><span class="badge ${offer.score < 10 ? "warn" : ""}">${escapeHtml(offer.saving)}</span></div>
+                </div>
+              </article>
+            `
+          });
+        }
+      }
+
+      els.results.innerHTML = rows.map((row) => row.html).join("");
+      els.empty.style.display = rows.length ? "none" : "grid";
+      els.itemCount.textContent = items.length;
+      els.matchCount.textContent = matches;
+      els.storeCount.textContent = state.activeStores.size;
+      els.bestSaving.textContent = best > 0 ? `${best}%` : "-";
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    async function loadTesseract() {
+      if (window.Tesseract) return window.Tesseract;
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+      return window.Tesseract;
+    }
+
+    els.photoInput.addEventListener("change", () => {
+      const file = els.photoInput.files?.[0];
+      if (!file) return;
+      els.preview.src = URL.createObjectURL(file);
+      els.preview.style.display = "block";
+      els.status.textContent = "Foto geladen.";
+    });
+
+    function saveState() {
+      try {
+        localStorage.setItem("shopping-note", els.noteText.value);
+        localStorage.setItem("shopping-stores", JSON.stringify([...state.activeStores]));
+      } catch (error) {
+        // Storage is optional; the app works without it.
+      }
+    }
+
+    function restoreState() {
+      try {
+        const note = localStorage.getItem("shopping-note");
+        const activeStores = JSON.parse(localStorage.getItem("shopping-stores") || "null");
+        if (note) els.noteText.value = note;
+        if (Array.isArray(activeStores) && activeStores.length) {
+          state.activeStores = new Set(activeStores.filter((id) => stores.some((store) => store.id === id)));
+        }
+      } catch (error) {
+        // Ignore invalid stored data.
+      }
+    }
+
+    async function shareApp() {
+      const shareData = {
+        title: "Einkaufszettel Aktionen",
+        text: "Aktionen in Migros, Coop, Denner, Aldi und Lidl prüfen.",
+        url: location.href
+      };
+
+      if (navigator.share && location.protocol !== "file:") {
+        await navigator.share(shareData);
+        els.status.textContent = "Link geteilt.";
+        return;
+      }
+
+      if (navigator.clipboard && location.protocol !== "file:") {
+        await navigator.clipboard.writeText(location.href);
+        els.status.textContent = "Link kopiert.";
+        return;
+      }
+
+      els.status.textContent = "Zum Teilen muss die App online gehostet sein.";
+    }
+
+    els.ocrBtn.addEventListener("click", async () => {
+      const file = els.photoInput.files?.[0];
+      if (!file) {
+        els.status.textContent = "Bitte zuerst ein Foto auswählen.";
+        return;
+      }
+      els.ocrBtn.disabled = true;
+      els.status.textContent = "Texterkennung läuft...";
+      try {
+        const Tesseract = await loadTesseract();
+        const result = await Tesseract.recognize(file, "deu+eng", {
+          logger: (message) => {
+            if (message.status === "recognizing text") {
+              els.status.textContent = `Texterkennung ${Math.round(message.progress * 100)}%`;
+            }
+          }
+        });
+        els.noteText.value = result.data.text
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .join("\n");
+        els.status.textContent = "Text übernommen.";
+        saveState();
+      } catch (error) {
+        els.status.textContent = "Texterkennung nicht verfügbar. Text kann manuell ergänzt werden.";
+      } finally {
+        els.ocrBtn.disabled = false;
+      }
+    });
+
+    els.checkBtn.addEventListener("click", () => {
+      const items = parseItems(els.noteText.value);
+      state.lastItems = items;
+      renderResults(items);
+      saveState();
+      els.status.textContent = items.length ? `${items.length} Artikel geprüft.` : "Keine Artikel erkannt.";
+    });
+
+    els.sampleBtn.addEventListener("click", () => {
+      els.noteText.value = ["Milch", "Eier", "Pasta", "Hackfleisch", "Mango", "Kopfsalat", "Bananen"].join("\n");
+      els.checkBtn.click();
+    });
+
+    els.noteText.addEventListener("input", saveState);
+
+    els.shareBtn.addEventListener("click", async () => {
+      try {
+        await shareApp();
+      } catch (error) {
+        els.status.textContent = "Teilen abgebrochen.";
+      }
+    });
+
+    els.filter.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-store]");
+      if (!button) return;
+      const store = button.dataset.store;
+      if (state.activeStores.has(store) && state.activeStores.size > 1) {
+        state.activeStores.delete(store);
+      } else {
+        state.activeStores.add(store);
+      }
+      renderFilters();
+      renderResults(state.lastItems);
+      saveState();
+    });
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    restoreState();
+    renderFilters();
+  </script>
+</body>
+</html>
